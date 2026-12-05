@@ -1,75 +1,81 @@
-# Bision
+# Bision v1.1 — Google Sign-in Edition
 
 **Smarter sourcing. Stronger suppliers. Better decisions.**
 
-Bision is a procurement-focused supply chain intelligence platform for small and medium businesses. It includes supplier comparisons, purchase requests and approvals, inventory tracking, cost analysis, descriptive forecasts, risk alerts, spreadsheet imports, CSV exports and a contextual knowledge center.
+Procurement-focused supply chain intelligence for SMEs. This separate independent full-stack edition preserves the existing procurement, inventory, supplier, quotation, forecasting, risk, reports, import and knowledge modules and adds Google account authentication and voluntary, aggregate testing feedback.
 
-This distribution contains the latest corrected frontend, backend and automated tests, plus an independent local SQLite launcher. No hosted business records, credentials, user identities or private deployment IDs are included.
+## Important status
 
-## Run on your own computer
+- The already working GitHub Pages edition is a separate browser-only fictional demo. Do not replace its root `index.html` with `src/index.html`.
+- ChatGPT Sites operates its own authentication gateway. This independent edition does not alter that site, migrate its user data, or bypass its sign-in.
+- The Google edition requires a Google OAuth Web application registration and a backend server; GitHub Pages cannot execute the server. No live Google credentials, user records, tokens, or production database are bundled.
+- Use fictional sample business data in the pilot. This is tested development/pilot software, not a security-audited commercial system.
 
-Requires **Node.js 24 or newer**. No packages or API keys are necessary.
+## 1. Configure Google sign-in for a local pilot
 
-1. Extract the complete ZIP into a folder named `Bision`.
-2. Open a terminal in that folder.
-3. Run:
+Requires **Node.js 24+**. No npm dependencies.
 
-   ```bash
-   npm start
+1. In [Google Cloud Console](https://console.cloud.google.com/), create/select a project named Bision. Configure the Google Auth Platform branding, audience and Data Access. Request only OpenID and email identity.
+2. If using an external app in testing mode, add the Google accounts of your consenting test users to the test user list. Do not add people without permission.
+3. Create a client of type **Web application** in Google Auth Platform → Clients.
+4. Add the exact authorized redirect URI:
+
+   `http://127.0.0.1:3000/auth/google/callback`
+
+   The login flow is a server-side authorization code flow. If an authorized JavaScript origin is requested, use `http://127.0.0.1:3000` for local testing.
+5. Copy `.env.example` to `.env` on your own computer. Enter your own Google client ID and client secret directly in that private file. Set `BISION_ADMIN_EMAIL` to your own verified Gmail or Google Workspace email. Leave it empty to disable administrator access. **Do not send the secret in chat, place it in HTML, or commit it to GitHub.**
+6. Run from this extracted folder:
+
+   ```sh
+   npm test
+   npm run start:google
    ```
 
-4. Open **http://127.0.0.1:3000/** in a browser.
-5. Choose the fictional demo workspace or create an empty business workspace.
+7. Open `http://127.0.0.1:3000/`. Select Continue with Google, choose a configured test account, then open a fictional demo workspace.
+8. Open **Testing & privacy** from the sidebar or onboarding screen. Submit a fictional-data result only after reading the notice and opting in. The administrator sees account counts and cross-tester summaries after at least three contributors per module.
 
-On Windows, you can instead double-click `START_BISION.bat`. Keep the terminal open while using the website; press Ctrl+C to stop the server.
+Google's official setup guide: https://developers.google.com/identity/protocols/oauth2/web-server
 
-Local records are saved to `.local/bision.sqlite` and survive restarts. The data folder is excluded from Git. Back up that file only while Bision is stopped. Use `npm run dev` for a disposable in-memory test workspace.
+## 2. Deploy the independent Google edition
 
-## Upload to GitHub
+Use a host able to run a Node.js 24 web server behind HTTPS and attach a persistent writable volume. A Dockerfile is included as an alternative. This is a single-instance SQLite deployment, not a horizontal-scaling setup.
 
-Create a repository called `Bision` and upload the **extracted project contents**, not the ZIP itself. In a terminal, from the extracted folder:
+- Set the start command to `npm run start:google` (or use the Dockerfile).
+- Set `PUBLIC_ORIGIN` to your actual assigned HTTPS origin, without a path (for example `https://your-bision-host.example`).
+- Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `BISION_ADMIN_EMAIL`, `PORT`, and `BISION_DB_PATH` via the host's environment settings. Keep the client secret private. For Docker, mount a writable persistent volume at `/app/data` and leave its default database path.
+- Configure Google OAuth with the exact production callback: your HTTPS origin followed by `/auth/google/callback`. Do not use placeholders. Only use domains you control or are authorized to use.
+- Preserve the public Host header through your HTTPS reverse proxy. The app rejects requests with an unexpected host or cross-origin POST. Configure the health check with the expected public Host header.
+- Before inviting users, verify Google sign-in on the deployed URL, enable host-side rate limits and access logging without OAuth callback query strings, confirm backups and restore, and publish a privacy notice with your actual operator contact information. Configure Google OAuth audience and any applicable publishing/verification requirements.
+- Point the GitHub repository's About link or demo landing link to your new deployed URL after you verify sign-in. Leave the working GitHub Pages demo in place until then.
 
-```bash
-git init
-git add .
-git commit -m "Initial Bision release"
-git branch -M main
-git remote add origin https://github.com/YOUR_USERNAME/Bision.git
-git push -u origin main
-```
+A configured HTTPS host and OAuth credentials are not included. Local automated tests use synthetic signed tokens and mock Google responses; live Google sign-in has not yet been verified.
 
-Replace YOUR_USERNAME with your GitHub username. Use GitHub's sign-in and standard credential manager; never put a token or password in source. If your remote repository already contains commits, clone it first and copy the files into the clone instead of force-pushing.
+## 3. Account and testing data
 
-A GitHub Actions workflow runs the test suite on push and pull requests.
+The server stores only a verified Google account identifier, verified email, registration date and last sign-in date for login. Gmail and verified managed Google Workspace addresses are accepted; non-authoritative external email addresses are rejected for invitation safety. No Gmail inbox, contacts, calendar, password, access token, refresh token or ID token is stored.
 
-### Important: GitHub is source hosting, not a full backend host
+A session is represented by a random opaque, hashed server-side token, expires after seven days, and can be revoked by signing out. The OAuth transaction uses state, nonce, PKCE and signature verification.
 
-GitHub Pages cannot execute Bision's database/API backend. Uploading the repository does not publish a working full-stack website. The included local launcher is loopback-only and uses a fixed local owner for single-user development and testing. **Do not expose that server through a public tunnel, proxy, or web host.**
+Users may choose to submit a result consisting of a predefined module, predefined outcome and a rating between 1 and 5. Consent is required for each submission. Repeated reports replace the same user's previous report for that module. No workspace fields, supplier identities, personal free text, uploaded files or real financial records are included. Individual feedback is linked internally to the account only for withdrawal and deduplication. Withdrawals take effect immediately; reports older than 90 days are cleaned up on the next request. The administrator view and CSV contain aggregate reports only for modules with at least three contributors, plus account counts in the view. Pilot operators should not use private account or business records for secondary testing without specific, informed permission. Provide a supported account-deletion/contact process before wider release.
 
-For public or multi-user deployment, use a suitable backend host, database and trusted authentication gateway with server-validated identity. The original hosted Worker expects trusted ChatGPT Sites authentication headers and a D1-compatible DB binding; the independent ZIP does not configure a new cloud project. Never deploy the Worker publicly while trusting client-supplied identity headers.
+Workspace data are server-side and membership-restricted. Test results never grant workspace access. Google sign-in is independent of team roles; a workspace owner must assign a verified Google email to add a collaborator.
 
-## Run automated tests
+## 4. Local offline edition and tests
 
-```bash
-npm test
-```
+`npm start` remains the original **loopback-only** personal development launcher with a fixed local owner. It does not enable Google login. Never expose it publicly. Run `npm run dev` for disposable local data.
 
-The test suite covers exact delivery-rate aggregation, chronological forecast validation, numeric and currency input checks, atomic imports, landed costs, purchase-order transitions, partial receipts, inventory calculations, permissions and tenant isolation.
+`npm test` runs the original procurement/data integrity tests, signed synthetic JWT verification, OAuth code-exchange and anti-spoofing tests, and integration checks for session expiry rules, workspace isolation, consent, duplicate submission handling, minimum contributor threshold, aggregation, withdrawal and logout.
 
-## Project structure
+The Google edition stores data in `.local/bision-google.sqlite` by default; it does not share the previous local database or hosted records. Stop the server before taking an offline SQLite backup, or use a suitable consistent SQLite backup mechanism. Never put data or credentials in Git.
 
-- `src/index.html` — application shell
-- `src/style.css` — graphite and bronze visual theme
-- `src/client.js` — frontend, dashboards, forms, charts and data import
-- `src/server.js` — API, validation, analytics, authorization and procurement workflow
-- `drizzle/0000_bision.sql` — database schema
-- `scripts/build.mjs` — dependency-free Worker assembly
-- `scripts/local.mjs` — persistent local Node.js/SQLite adapter
-- `tests/` — isolated tests
-- `.github/workflows/ci.yml` — continuous integration
+## Structure
 
-## Forecast and data limitations
+- `src/`: original business UI and core server logic
+- `scripts/google-auth.mjs`: Google OIDC auth and verification
+- `scripts/google-server.mjs`: independent HTTP server, secure sessions, account data and opt-in testing
+- `scripts/local.mjs`: personal offline launcher (not for public hosting)
+- `tests/`: automated tests
+- `.env.example`: placeholder environment configuration
+- `Dockerfile`: optional Node 24 container deployment
 
-Bision estimates demand using historical observations; it does not guarantee future demand. Use valid supplier quotations and actual delivery records. Dates in imported spreadsheets must use YYYY-MM-DD text. The first worksheet is supported. Missing costs are not confirmed zero. The system does not place external orders, transfer funds, or automatically fetch live suppliers, courier data, customs fees or market exchange rates.
-
-The standalone launcher is for personal, local use. The existing hosted version is a separate service: data in this ZIP and data on that hosted website are not automatically synchronized.
+Forecasts are descriptive estimates, not guarantees. Use appropriate sample data. No external purchase orders, funds transfers, live supplier lookups or automated business decisions occur.

@@ -1,14 +1,17 @@
 {
   "name": "bision",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "private": true,
   "description": "Procurement intelligence and supplier management for small businesses.",
   "type": "module",
-  "engines": {"node": ">=24"},
+  "engines": {
+    "node": ">=24"
+  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node scripts/build.mjs && node --test tests/*.test.mjs",
     "start": "node scripts/build.mjs && node scripts/local.mjs",
-    "dev": "node scripts/build.mjs && node scripts/local.mjs --memory"
+    "dev": "node scripts/build.mjs && node scripts/local.mjs --memory",
+    "start:google": "node scripts/build.mjs && node --env-file-if-exists=.env scripts/google-server.mjs"
   }
 }
